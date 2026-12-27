@@ -65,6 +65,7 @@ Do not commit or share a font built from Pro icons.
 
 ## Notes
 
+- `scripts/screenshots.py` redraws the menu pictures in `docs/img` with invented data (needs `sway` and `grim`).
 - Some code comments are still in Portuguese.
 - The camera is only on while you click the mirror.
 

@@ -189,14 +189,14 @@ def set_scale(s, v):
     s.updating = False
 
 
-def header(glyph, title, switch=None):
-    h = hbox(12)
-    h.pack_start(label(glyph, "big-glyph"), False, False, 0)
-    h.pack_start(label(title, "title", xalign=0), True, True, 0)
-    if switch is not None:
-        switch.set_valign(Gtk.Align.CENTER)
-        h.pack_end(switch, False, False, 0)
-    return h
+def header(title, *widgets):
+    """The title of a menu about a single thing, with its controls on the same line."""
+    row = hbox(12)
+    row.pack_start(label(title, "title", xalign=0), True, True, 0)
+    for widget in reversed(widgets):
+        widget.set_valign(Gtk.Align.CENTER)
+        row.pack_end(widget, False, False, 0)
+    return row
 
 
 def scrolled(child, max_h=260):
@@ -276,10 +276,7 @@ class BluetoothPanel(Gtk.Box):
         self.switch.connect("state-set", self.on_switch)
         self.scan_btn = flat_button(label(G["scan"], "glyph"), "icon-btn")
         self.scan_btn.connect("clicked", self.scan)
-        h = header(G["bt"], "Bluetooth", self.switch)
-        self.state_icon = h.get_children()[0]
-        h.pack_end(self.scan_btn, False, False, 6)
-        self.pack_start(h, False, False, 0)
+        self.pack_start(header("Bluetooth", self.scan_btn, self.switch), False, False, 0)
         row, (self.connected_value, self.paired_value) = stats("Connected", "Paired")
         self.pack_start(row, False, False, 0)
         self.list = vbox(2)
@@ -299,7 +296,6 @@ class BluetoothPanel(Gtk.Box):
             return
         self.scanning = True
         self.scan_btn.get_style_context().add_class("spin")
-        self.state_icon.set_text(G["bt_searching"])
         def done(_):
             self.scanning = False
             self.scan_btn.get_style_context().remove_class("spin")
@@ -362,8 +358,6 @@ class BluetoothPanel(Gtk.Box):
         names = [device[1] for device in devs if device[3]]
         self.connected_value.set_text(names[0] if len(names) == 1 else str(len(names)) if names else "None")
         self.paired_value.set_text(str(sum(1 for device in devs if device[5])))
-        self.state_icon.set_text(G["bt_off"] if not powered else G["bt_searching"] if self.scanning else
-                                 G["bt_conn"] if connected else G["bt"])
         sig = (powered, tuple(devs), tuple(sorted(self.busy)), self.scanning)
         if sig == self.sig:
             return
@@ -441,7 +435,7 @@ class WifiPanel(Gtk.Box):
         self.powered = True
         self.switch = Gtk.Switch()
         self.switch.connect("state-set", self.on_switch)
-        self.pack_start(header(G["wifi"][3], "Wi-Fi", self.switch), False, False, 0)
+        self.pack_start(header("Wi-Fi", self.switch), False, False, 0)
         row, (self.network_value, self.signal_value) = stats("Network", "Signal")
         self.pack_start(row, False, False, 0)
         self.pack_start(section("Networks"), False, False, 0)
@@ -589,11 +583,9 @@ class BatteryPanel(Gtk.Box):
 
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        top = header(G["battery"][4], "Battery")
         self.state_l = label("", "pill")
         self.state_l.set_valign(Gtk.Align.CENTER)
-        top.pack_end(self.state_l, False, False, 0)
-        self.pack_start(top, False, False, 0)
+        self.pack_start(header("Battery", self.state_l), False, False, 0)
         row, (self.pct_l, self.time_l) = stats("Charge", "Time left")
         self.time_caption = row.get_children()[1].get_children()[0]
         self.pack_start(row, False, False, 0)
@@ -685,9 +677,6 @@ class CalendarPanel(Gtk.Box):
         self.today = datetime.date.today()
         self.year, self.month = self.today.year, self.today.month
 
-        top = header(G["calendar"], "Calendar")
-        top.pack_end(label(DAYS[self.today.weekday()], "small"), False, False, 0)
-        self.pack_start(top, False, False, 0)
         row, (day, week) = stats("Today", "Week")
         day.set_text(f"{MONTHS[self.today.month - 1][:3]} {self.today.day}")
         week.set_text(str(self.today.isocalendar()[1]))
@@ -795,7 +784,6 @@ class SystemPanel(Gtk.Box):
         self.history = []  # fills while the panel is open
         self.before = metrics.counters()
 
-        self.pack_start(header(G["cpu"], "System"), False, False, 0)
         temps = hbox(8)
         temps.set_homogeneous(True)
         self.temps = {}
@@ -914,7 +902,6 @@ class ControlPanel(Gtk.Box):
     def __init__(self):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         self.data, self.pending, self.failed = None, {}, {}
-        self.pack_start(header(G["control"], "Control Center"), False, False, 0)
         self.pack_start(section("Connections and modes"), False, False, 0)
         grid = Gtk.Grid(row_spacing=8, column_spacing=8)
         grid.set_column_homogeneous(True)
@@ -1090,10 +1077,6 @@ class DockerPanel(Gtk.Box):
         self.busy, self.failed, self.open = {}, {}, {}
         self.shown, self.statuses, self.loading = None, {}, False
 
-        top = header(G["docker"], "Docker")
-        self.summary = label("", "small")
-        top.pack_end(self.summary, False, False, 0)
-        self.pack_start(top, False, False, 0)
         row, self.counts = stats("Running", "Stopped", "Projects")
         self.pack_start(row, False, False, 0)
         self.pack_start(section("Containers"), False, False, 0)
@@ -1126,7 +1109,6 @@ class DockerPanel(Gtk.Box):
         clear(self.rows)
         everything = [c for _, found in self.projects or [] for c in found]
         running = sum(c["state"] == "running" for c in everything)
-        self.summary.set_text("Engine running" if self.projects is not None else "")
         for value, count in zip(self.counts, (running, len(everything) - running, len(self.projects or []))):
             value.set_text(str(count))
         if self.error or not everything:
@@ -1247,10 +1229,6 @@ class PortsPanel(Gtk.Box):
         self.confirm, self.copied = None, None
         self.failed, self.busy, self.system = {}, set(), False
 
-        top = header(G["ports"], "Ports")
-        self.summary = label("", "small")
-        top.pack_end(self.summary, False, False, 0)
-        self.pack_start(top, False, False, 0)
         row, self.counts = stats("Containers", "Apps", "System")
         self.pack_start(row, False, False, 0)
         self.rows = vbox(2)
@@ -1277,7 +1255,6 @@ class PortsPanel(Gtk.Box):
         self.shown = signature
         clear(self.rows)
         entries = self.entries or []
-        self.summary.set_text(f"{len(entries)} listening" if self.entries is not None else "")
         if not entries:
             self.rows.pack_start(label("Loading\u2026" if self.entries is None else "Nothing is listening", "dim"),
                                  False, False, 24)
@@ -1388,7 +1365,7 @@ class HotspotPanel(Gtk.Box):
 
         self.switch = Gtk.Switch()
         self.switch.connect("state-set", lambda _s, on: self.flip(on))
-        self.pack_start(header(G["hotspot"], "Hotspot", self.switch), False, False, 0)
+        self.pack_start(header("Hotspot", self.switch), False, False, 0)
         row, (self.state_value, self.devices_value) = stats("Status", "Devices")
         self.pack_start(row, False, False, 0)
 
