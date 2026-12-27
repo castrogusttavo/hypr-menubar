@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>hypr-menubar &amp; hypr-island — a macOS-like top bar for Hyprland</title>
-<meta name="description" content="A top bar with real menus and an animated island for Hyprland: music, notifications, notes, Docker, ports and hotspot.">
+<meta name="description" content="A top bar with real menus and an animated island for Hyprland: music, clipboard, tasks, notifications, Docker, ports and hotspot.">
 <meta property="og:title" content="hypr-menubar &amp; hypr-island">
 <meta property="og:description" content="A top bar with real menus and an animated island for Hyprland.">
-<meta property="og:image" content="https://castrogusttavo.github.io/hypr-menubar/img/island-panel.png">
+<meta property="og:image" content="https://castrogusttavo.github.io/hypr-menubar/img/island-home.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 6h26v6a8 8 0 0 1-8 8H11a8 8 0 0 1-8-8z' fill='%238b7cff'/%3E%3C/svg%3E">
 <style>
@@ -46,19 +46,19 @@ footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--m
 <main>
   <section class="hero">
     <h1>Your top bar,<br>with something to say.</h1>
-    <p>A macOS-like menu bar for Hyprland, and an island in the middle of it that grows into your music, your notes and a mirror.</p>
+    <p>A macOS-like menu bar for Hyprland, and an island in the middle of it that grows into your music, your clipboard and your tasks.</p>
     <div class="actions">
       <a class="button primary" href="https://github.com/castrogusttavo/hypr-menubar">★ Star on GitHub</a>
       <a class="button" href="#install">Install</a>
     </div>
-    <img src="img/island-panel.png" width="720" height="220" alt="The island grown into a panel with the player, three notes and a camera mirror">
+    <img src="img/island-home.png" width="944" height="284" alt="The island grown into a panel with the player and a calendar">
   </section>
 
   <section id="island">
     <h2>The island</h2>
-    <p>A small Rust app. It only redraws while something is moving.</p>
+    <p>A small Rust app. It only redraws while something is moving, and opens into Home, Inbox, Organizer and Tools.</p>
     <div class="grid">
-      <div class="card"><h3>Music</h3><p>Cover and lines rippling in its colour. Two fingers sideways change track, right click pauses.</p><img src="img/island-playing.png" width="400" height="96" alt="The island while music plays"></div>
+      <div class="card"><h3>Music</h3><p>Cover and lines rippling in its colour. Two fingers sideways change track, right click pauses.</p><img src="img/island-playing.png" width="210" height="42" alt="The island while music plays"></div>
       <div class="card"><h3>Notifications</h3><p>It expands for them and goes back on its own.</p><img src="img/island-notification.png" width="440" height="96" alt="The island showing a notification"></div>
       <div class="card"><h3>Unlock</h3><p>A padlock swings open when you are back.</p><img src="img/island-unlock.png" width="400" height="96" alt="The island with an open padlock"></div>
     </div>

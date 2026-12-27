@@ -19,4 +19,5 @@ hl.layer_rule({
     name    = "island-panel",
     match   = { namespace = "^waybar-island-panel$" },
     no_anim = true,
+    blur    = false,
 })

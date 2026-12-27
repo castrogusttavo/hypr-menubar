@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Menus suspensos visuais da waybar: control | notch | docker | ports | hotspot | bluetooth | wifi | battery | calendar.
+"""Menus suspensos visuais da waybar: control | docker | ports | hotspot | bluetooth | wifi | battery | calendar.
 
 Uso: popup.py <kind>   (chamar de novo com o mesmo kind fecha o menu)
 """
@@ -31,7 +31,6 @@ from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, GtkLayerShell, Pango, Pango
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import containers  # noqa: E402
 import hotspot  # noqa: E402
-import markdown  # noqa: E402
 import mediaart  # noqa: E402
 import metrics  # noqa: E402
 import ports  # noqa: E402
@@ -39,7 +38,6 @@ import ports  # noqa: E402
 KIND = sys.argv[1] if len(sys.argv) > 1 else "control"
 BAR_H = 30          # altura reservada da waybar
 CARD_W = 320
-NOTCH_W = 680
 PIDFILE = f"/run/user/{os.getuid()}/waybar-popup{'-pip' if KIND == 'media-pip' else ''}.pid"
 
 # "Busca Icons", built by design/icons.mjs: the codepoint is the position in bar-icons.json
@@ -1453,441 +1451,6 @@ class HotspotPanel(Gtk.Box):
         return False
 
 
-# ------------------------------------------------------------------- NOTCH
-NOTE_FILE = f"/run/user/{os.getuid()}/waybar-note"  # in memory: a reboot clears it
-CAMERA = "/dev/video0"
-
-
-class Mirror(Gtk.DrawingArea):
-    """The camera, mirrored, in a circle. It only runs between a click and the panel closing."""
-
-    SIZE = 140
-
-    def __init__(self):
-        super().__init__()
-        self.set_size_request(self.SIZE, self.SIZE)
-        self.set_halign(Gtk.Align.CENTER)
-        self.set_valign(Gtk.Align.CENTER)
-        self.process, self.frame, self.message = None, None, "Mirror"
-        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
-        self.connect("button-press-event", lambda *_: (self.toggle(), True)[1])
-        self.connect("draw", self.draw)
-
-    def toggle(self):
-        if self.process:
-            self.stop()
-            self.message = "Mirror"
-        else:
-            self.start()
-        self.queue_draw()
-
-    def start(self):
-        side = self.SIZE * self.get_scale_factor()
-        self.message = "Starting\u2026"
-        try:
-            self.process = subprocess.Popen(
-                ["ffmpeg", "-nostdin", "-loglevel", "quiet", "-f", "v4l2", "-framerate", "30", "-video_size", "640x480",
-                 "-i", CAMERA, "-vf", f"crop=ih:ih,scale={side}:{side},hflip,fps=20",
-                 "-pix_fmt", "bgra", "-f", "rawvideo", "-"],
-                # waybar passes on the login tty; a background ffmpeg that configures it gets the
-                # whole panel stopped, which leaves its full screen surface swallowing every click
-                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        except OSError:
-            self.message = "Camera unavailable"
-            return
-        threading.Thread(target=self.read, args=(self.process, side), daemon=True).start()
-
-    def read(self, process, side):
-        size = side * side * 4
-        while True:
-            data = process.stdout.read(size)
-            if len(data) < size:
-                break
-            GLib.idle_add(self.show_frame, process, bytearray(data), side)
-        GLib.idle_add(self.ended, process)
-
-    def show_frame(self, process, data, side):
-        if process is self.process:
-            self.frame = cairo.ImageSurface.create_for_data(data, cairo.FORMAT_ARGB32, side, side, side * 4)
-            self.queue_draw()
-        return False
-
-    def ended(self, process):
-        if process is self.process:
-            self.stop()
-            self.message = "Camera unavailable"
-            self.queue_draw()
-        return False
-
-    def stop(self):
-        process, self.process, self.frame = self.process, None, None
-        if process:
-            process.terminate()
-
-    def draw(self, _, cr):
-        half = self.SIZE / 2
-        cr.arc(half, half, half, 0, 2 * math.pi)
-        cr.clip()
-        if self.frame:
-            scale = self.get_scale_factor()
-            cr.scale(1 / scale, 1 / scale)
-            cr.set_source_surface(self.frame, 0, 0)
-            cr.paint()
-            return
-        cr.set_source_rgba(1, 1, 1, 0.08)
-        cr.paint()
-        cr.set_source_rgba(0.79, 0.83, 0.96, 0.85)
-        for text, font, y in ((G["camera"], "Busca Icons 24", half - 26), (self.message, "Geist 10", half + 12)):
-            layout = self.create_pango_layout(text)
-            layout.set_font_description(Pango.FontDescription(font))
-            width, _height = layout.get_pixel_size()
-            cr.move_to(half - width / 2, y)
-            PangoCairo.show_layout(cr, layout)
-
-
-class Growth:
-    """Opens the card from the island's shape to its full size, and back again."""
-
-    OPEN, CLOSE = 0.34, 0.22
-
-    def __init__(self, card, content, pill_width):
-        self.card, self.content, self.pill = card, content, pill_width
-        self.progress, self.direction, self.started, self.done = 0.0, 1, None, None
-        card.get_style_context().add_class("island")
-        card.connect("draw", self.draw)
-        content.set_opacity(0)
-        if not Gtk.Settings.get_default().get_property("gtk-enable-animations"):
-            self.OPEN = self.CLOSE = 0.001
-        card.add_tick_callback(self.tick)
-
-    def draw(self, widget, cr):
-        width, height = widget.get_allocated_width(), widget.get_allocated_height()
-        eased = 1 - (1 - self.progress) ** 3
-        w = self.pill + (width - self.pill) * eased
-        h = BAR_H + (height - BAR_H) * eased
-        r = 13 + 15 * eased
-        x = (width - w) / 2
-        cr.new_sub_path()
-        cr.move_to(x, 0)
-        cr.line_to(x + w, 0)
-        cr.arc(x + w - r, h - r, r, 0, math.pi / 2)
-        cr.arc(x + r, h - r, r, math.pi / 2, math.pi)
-        cr.close_path()
-        cr.set_source_rgb(0.02, 0.02, 0.02)
-        cr.fill_preserve()
-        cr.clip()  # what is inside only shows where the shape already is
-        return False
-
-    def tick(self, widget, clock):
-        now = clock.get_frame_time() / 1e6
-        if self.started is None:
-            self.started = now - self.progress * self.OPEN if self.direction > 0 else now
-        if self.direction > 0:
-            self.progress = min(1.0, (now - self.started) / self.OPEN)
-        else:
-            self.progress = max(0.0, self.from_ - (now - self.started) / self.CLOSE)
-        # the content arrives once there is room for it
-        self.content.set_opacity(max(0.0, min(1.0, (self.progress - 0.35) / 0.5)))
-        widget.queue_draw()
-        if self.direction > 0 and self.progress >= 1:
-            return False
-        if self.direction < 0 and self.progress <= 0:
-            self.done()
-            return False
-        return True
-
-    def close(self, done):
-        if self.direction < 0:
-            return
-        running = self.progress < 1
-        self.direction, self.started, self.done, self.from_ = -1, None, done, self.progress
-        if not running:
-            self.card.add_tick_callback(self.tick)
-
-
-class MarkdownView(Gtk.TextView):
-    """Shows the result, never the markers. Ctrl+B bold, Ctrl+I italic, Ctrl+U underline,
-    Ctrl+Shift+S strikethrough; typing **bold**, *italic*, ~~strike~~, `code` or "# " works too."""
-
-    def __init__(self, content, saved):
-        super().__init__()
-        self.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
-        self.get_style_context().add_class("note")
-        self.active = set()  # styles of what is typed next
-        self.saved = saved
-        buffer = self.get_buffer()
-        buffer.create_tag("bold", weight=Pango.Weight.BOLD)
-        buffer.create_tag("italic", style=Pango.Style.ITALIC)
-        buffer.create_tag("underline", underline=Pango.Underline.SINGLE)
-        buffer.create_tag("strike", strikethrough=True)
-        buffer.create_tag("code", family="monospace", background_rgba=Gdk.RGBA(1, 1, 1, 0.10))
-        buffer.create_tag("heading", weight=Pango.Weight.BOLD, scale=1.25)
-        text, spans = markdown.load(content)
-        buffer.set_text(text)
-        for style, start, end in spans:
-            buffer.apply_tag_by_name(style, buffer.get_iter_at_offset(start), buffer.get_iter_at_offset(end))
-        self.follow_cursor()
-        buffer.connect_after("insert-text", self.inserted)
-        buffer.connect_after("end-user-action", self.convert)
-        buffer.connect("mark-set", lambda b, _i, mark: mark == b.get_insert() and self.follow_cursor())
-        buffer.connect("changed", lambda *_: self.save())
-        self.connect("key-press-event", self.shortcut)
-
-    def cursor(self):
-        buffer = self.get_buffer()
-        return buffer.get_iter_at_mark(buffer.get_insert()).get_offset()
-
-    def text(self):
-        buffer = self.get_buffer()
-        return buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), True)
-
-    def has(self, offset, style):
-        buffer = self.get_buffer()
-        return buffer.get_iter_at_offset(offset).has_tag(buffer.get_tag_table().lookup(style))
-
-    def follow_cursor(self):
-        """Typing continues the style of the character before the cursor."""
-        offset = self.cursor()
-        previous = offset - 1
-        inside = previous >= 0 and self.text()[previous] != "\n"
-        self.active = {style for style in markdown.STYLES if inside and self.has(previous, style)}
-
-    def save(self):
-        spans = []
-        for style in markdown.STYLES:
-            start = None
-            for offset in range(len(self.text()) + 1):
-                on = offset < len(self.text()) and self.has(offset, style)
-                if on and start is None:
-                    start = offset
-                elif not on and start is not None:
-                    spans.append((style, start, offset))
-                    start = None
-        self.saved(markdown.dump(self.text(), spans))
-
-    def paint(self, styles, start, end, on=True):
-        buffer = self.get_buffer()
-        change = buffer.apply_tag_by_name if on else buffer.remove_tag_by_name
-        for style in styles:
-            change(style, buffer.get_iter_at_offset(start), buffer.get_iter_at_offset(end))
-
-    def inserted(self, buffer, location, text, _length):
-        end = location.get_offset()
-        start = end - len(text)
-        self.paint(markdown.STYLES, start, end, on=False)
-        self.paint(self.active, start, end)
-        if "\n" in text:
-            self.active.discard("heading")
-        self.save()
-
-    def convert(self, buffer):
-        """Turns Markdown that was just completed by hand into its style."""
-        cursor = self.cursor()
-        found = markdown.typed(self.text(), cursor)
-        if not found:
-            return
-        styles, start, inner_start, inner_end = found
-        buffer.delete(buffer.get_iter_at_offset(inner_end), buffer.get_iter_at_offset(cursor))
-        buffer.delete(buffer.get_iter_at_offset(start), buffer.get_iter_at_offset(inner_start))
-        self.paint(styles, start, start + inner_end - inner_start)
-        # a heading styles what comes next; a closed pair goes back to plain text
-        self.active = {"heading"} if styles == ("heading",) else set()
-        self.save()
-
-    def shortcut(self, _, event):
-        if not event.state & Gdk.ModifierType.CONTROL_MASK:
-            return False
-        shift = bool(event.state & Gdk.ModifierType.SHIFT_MASK)
-        style = {(Gdk.KEY_b, False): "bold", (Gdk.KEY_i, False): "italic",
-                 (Gdk.KEY_u, False): "underline",
-                 (Gdk.KEY_s, True): "strike"}.get((Gdk.keyval_to_lower(event.keyval), shift))
-        if not style:
-            return False
-        self.toggle(style)
-        return True
-
-    def toggle(self, style):
-        buffer = self.get_buffer()
-        bounds = buffer.get_selection_bounds()
-        if bounds:
-            start, end = (i.get_offset() for i in bounds)
-        else:
-            text, start = self.text(), self.cursor()
-            end = start
-            if 0 < start < len(text) and text[start - 1].isalnum() and text[start].isalnum():
-                while start and text[start - 1].isalnum():
-                    start -= 1
-                while end < len(text) and text[end].isalnum():
-                    end += 1
-        if start == end:  # nothing to restyle: switch it for what comes next
-            self.active ^= {style}
-            return
-        self.paint([style], start, end, on=not all(self.has(o, style) for o in range(start, end)))
-        if not bounds:
-            self.follow_cursor()
-        self.save()
-
-
-class Notes(Gtk.Stack):
-    """Three notes, one tab each, kept in memory until reboot."""
-
-    COUNT = 3
-
-    def __init__(self):
-        super().__init__()
-        self.views, self.tabs = [], []
-        for index in range(self.COUNT):
-            self.add_note(index)
-        try:
-            chosen = int(open(NOTE_FILE + "-tab").read())
-        except (OSError, ValueError):
-            chosen = 0
-        self.chosen = chosen if 0 <= chosen < self.COUNT else 0
-        self.connect("realize", lambda *_: self.choose(self.chosen))
-
-    def add_note(self, index):
-        # the first keeps the old file name, so a note written before the tabs is still there
-        path = NOTE_FILE if index == 0 else f"{NOTE_FILE}-{index + 1}"
-        tab = flat_button(label(str(index + 1), "small"), "icon-btn")
-        tab.get_style_context().add_class("tab")
-        tab.connect("clicked", lambda *_: self.choose(index))
-
-        def mark(filled):
-            context = tab.get_style_context()
-            (context.add_class if filled else context.remove_class)("filled")
-
-        def save(content):
-            with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-                f.write(content)
-        try:
-            stored = open(path, encoding="utf-8").read()
-        except OSError:
-            stored = ""
-        view = MarkdownView(stored, save)
-        buffer = view.get_buffer()
-        hint = label("Write something\u2026", "dim", xalign=0)
-        hint.set_halign(Gtk.Align.START)
-        hint.set_valign(Gtk.Align.START)
-        hint.set_no_show_all(True)
-        hint.set_visible(buffer.get_char_count() == 0)
-
-        def changed(b):
-            hint.set_visible(b.get_char_count() == 0)
-            mark(b.get_char_count() > 0)
-        buffer.connect("changed", changed)
-        mark(buffer.get_char_count() > 0)
-
-        scroll = Gtk.ScrolledWindow()
-        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        scroll.add(view)
-        over = Gtk.Overlay()
-        over.add(scroll)
-        over.add_overlay(hint)
-        over.set_overlay_pass_through(hint, True)
-        self.add_named(over, str(index))
-        self.views.append(view)
-        self.tabs.append(tab)
-
-    def current(self):
-        return self.views[getattr(self, "chosen", 0)]
-
-    def choose(self, index):
-        self.chosen = index
-        self.get_child_by_name(str(index)).show_all()
-        self.set_visible_child_name(str(index))
-        for number, tab in enumerate(self.tabs):
-            context = tab.get_style_context()
-            (context.add_class if number == index else context.remove_class)("active")
-        self.views[index].grab_focus()
-        with open(os.open(NOTE_FILE + "-tab", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-            f.write(str(index))
-
-
-class NotchPanel(Gtk.Box):
-    def __init__(self):
-        super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
-        self.player = None
-
-        # what is playing
-        self.art = Art(110, 16)
-        self.art.set_valign(Gtk.Align.CENTER)
-        self.art.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
-        self.art.connect("button-press-event", lambda *_: self.show_player())
-        self.art.connect("realize", lambda w: w.get_window().set_cursor(
-            Gdk.Cursor.new_from_name(w.get_display(), "pointer")))
-        self.title, self.album, self.artist = label("", "mtitle", True, 0), label("", "martist", True, 0), label("", "small", True, 0)
-        names = vbox(2)
-        names.set_valign(Gtk.Align.CENTER)
-        for line in (self.title, self.album, self.artist):
-            line.set_max_width_chars(15)
-            line.set_width_chars(15)
-            names.pack_start(line, False, False, 0)
-        controls = hbox(2)
-        self.play_glyph = label(G["play"], "glyph")
-        for glyph, command in ((label(G["prev"], "glyph"), "previous"), (self.play_glyph, "play-pause"),
-                               (label(G["next"], "glyph"), "next")):
-            button = flat_button(glyph, "icon-btn")
-            button.connect("clicked", lambda _b, c=command: self.control(c))
-            controls.pack_start(button, False, False, 0)
-        self.controls = controls
-        names.pack_start(controls, False, False, 4)
-        media = hbox(14)
-        media.pack_start(self.art, False, False, 0)
-        media.pack_start(names, False, False, 0)
-        def column(title, content, expand=False):
-            box = vbox(8)
-            box.pack_start(section(title), False, False, 0)
-            box.pack_start(content, True, True, 0)
-            self.pack_start(box, expand, expand, 0)
-
-        column("Now playing", media)
-        self.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 0)
-
-        self.notes = Notes()
-        self.note = self.notes.current()
-        box = vbox(8)
-        top = hbox(2)
-        top.pack_start(section("Note"), True, True, 0)
-        for tab in self.notes.tabs:
-            top.pack_start(tab, False, False, 0)
-        box.pack_start(top, False, False, 0)
-        frame = vbox(0)
-        frame.get_style_context().add_class("notebox")
-        frame.pack_start(self.notes, True, True, 0)
-        box.pack_start(frame, True, True, 0)
-        self.pack_start(box, True, True, 0)
-        self.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 0)
-
-        self.mirror = Mirror()
-        column("Mirror", self.mirror)
-        self.refresh()
-
-    def show_player(self):
-        if self.player:
-            # in its own process, so the focus change happens after this panel is gone
-            spawn([sys.executable, os.path.abspath(__file__), "open-player", self.player, self.title.get_text()])
-            Gtk.main_quit()
-        return True
-
-    def control(self, command):
-        if self.player:
-            spawn(["playerctl", "-p", self.player, command])
-            GLib.timeout_add(250, lambda: (self.refresh(), False)[1])
-
-    def apply(self, info):
-        self.player = info["player"] if info else None
-        self.art.set_file(info["art"] if info else None)
-        self.title.set_text(info["title"] if info else "Nothing playing")
-        self.album.set_text(info["album"] if info else "")
-        self.artist.set_text(info["artist"] if info else "")
-        self.controls.set_sensitive(bool(info))
-        self.play_glyph.set_text(G["pause"] if info and info["status"] == "Playing" else G["play"])
-
-    def refresh(self):
-        bg(media_info, self.apply)
-        return True
-
-
 # ------------------------------------------------------------- ABRIR O PLAYER
 def bus(*args):
     return sh(["busctl", "--user", *args], 3).strip()
@@ -2632,8 +2195,6 @@ button.profile.active { background: rgba(125,196,228,0.30); }
 button.profile.active label { color: #7dc4e4; }
 button.dim label { color: #6e738d; }
 button.spin label { color: #7dc4e4; }
-.card.island { background: transparent; border: none; border-radius: 0; }
-.card.island .notebox { background: rgba(255,255,255,0.08); }
 .card.media { background: rgba(0, 0, 0, 0.75); border: 2px solid #52525b;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.10); }
 .card.media label { color: #f4f4f5; }
@@ -2682,7 +2243,6 @@ button.tile-toggle, button.tile-body { background: transparent; border: none; bo
 button.tile-toggle:hover, button.tile-body:hover { background: rgba(255,255,255,0.09); }
 label.tile-title { font-weight: 600; }
 .notebox { background: rgba(255,255,255,0.07); border-radius: 14px; padding: 10px 12px; }
-textview.note, textview.note text { background: transparent; color: #cad3f5; caret-color: #7dc4e4; }
 separator { background: rgba(255,255,255,0.10); min-height: 1px; }
 entry { background: rgba(255,255,255,0.10); border: none; border-radius: 10px; padding: 7px 10px; box-shadow: none; }
 scrolledwindow undershoot, scrolledwindow overshoot { background: none; }
@@ -2734,11 +2294,9 @@ def main():
         return
 
     cx, mw = cursor_and_monitor()
-    if len(sys.argv) > 2 and KIND != "notch":  # x manual (testes)
+    if len(sys.argv) > 2:  # x manual (testes)
         cx = int(sys.argv[2])
     width = CARD_W
-    if KIND == "notch":  # hangs from the middle of the screen, wherever the pointer is
-        width, cx = NOTCH_W, mw / 2
     left = int(max(8, min(cx - width / 2, mw - width - 8)))
 
     css = Gtk.CssProvider()
@@ -2749,31 +2307,22 @@ def main():
     win.set_app_paintable(True)
     win.set_visual(win.get_screen().get_rgba_visual())
     GtkLayerShell.init_for_window(win)
-    GtkLayerShell.set_namespace(win, "waybar-island-panel" if KIND == "notch" else "waybar-popup")
+    GtkLayerShell.set_namespace(win, "waybar-popup")
     GtkLayerShell.set_layer(win, GtkLayerShell.Layer.OVERLAY)
     GtkLayerShell.set_keyboard_mode(win, GtkLayerShell.KeyboardMode.ON_DEMAND)
     for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM, GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
         GtkLayerShell.set_anchor(win, edge, True)
-    GtkLayerShell.set_margin(win, GtkLayerShell.Edge.TOP, 0 if KIND == "notch" else BAR_H)
+    GtkLayerShell.set_margin(win, GtkLayerShell.Edge.TOP, BAR_H)
     GtkLayerShell.set_exclusive_zone(win, -1)
 
-    panel = {"bluetooth": BluetoothPanel, "wifi": WifiPanel, "battery": BatteryPanel, "control": ControlPanel, "docker": DockerPanel, "ports": PortsPanel, "hotspot": HotspotPanel, "notch": NotchPanel, "calendar": CalendarPanel, "system": SystemPanel}[KIND]()
+    panel = {"bluetooth": BluetoothPanel, "wifi": WifiPanel, "battery": BatteryPanel, "control": ControlPanel, "docker": DockerPanel, "ports": PortsPanel, "hotspot": HotspotPanel, "calendar": CalendarPanel, "system": SystemPanel}[KIND]()
     card = vbox(0)
     card.get_style_context().add_class("card")
     card.set_size_request(width, -1)
     card.pack_start(panel, True, True, 0)
 
     fixed = Gtk.Fixed()
-    fixed.put(card, left, 0 if KIND == "notch" else 8)
-    growth = None
-    if KIND == "notch":
-        growth = Growth(card, panel, int(sys.argv[2]) if len(sys.argv) > 2 else 186)
-
-    def dismiss():
-        if growth:
-            growth.close(Gtk.main_quit)
-        else:
-            Gtk.main_quit()
+    fixed.put(card, left, 8)
     win.add(fixed)
 
     win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.KEY_PRESS_MASK)
@@ -2785,11 +2334,11 @@ def main():
             return False
         a = card.get_allocation()
         if not (a.x <= ev.x <= a.x + a.width and a.y <= ev.y <= a.y + a.height):
-            dismiss()
+            Gtk.main_quit()
         return False
 
     win.connect("button-press-event", on_press)
-    win.connect("key-press-event", lambda w, ev: dismiss() if ev.keyval == Gdk.KEY_Escape else None)
+    win.connect("key-press-event", lambda w, ev: Gtk.main_quit() if ev.keyval == Gdk.KEY_Escape else None)
     win.connect("destroy", Gtk.main_quit)
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda: (Gtk.main_quit(), False)[1])
     GLib.timeout_add_seconds(1 if KIND == "system" else 2, panel.refresh)
@@ -2800,8 +2349,6 @@ def main():
     try:
         Gtk.main()
     finally:
-        if KIND == "notch":
-            panel.mirror.stop()
         try:
             if open(PIDFILE).read().split()[1] == str(os.getpid()):
                 os.remove(PIDFILE)

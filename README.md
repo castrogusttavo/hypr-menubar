@@ -5,7 +5,7 @@ Pair it with [hypr-island](https://github.com/castrogusttavo/hypr-island) for th
 
 **[See it →](https://castrogusttavo.github.io/hypr-menubar/)**
 
-![The island's panel](docs/img/island-panel.png)
+![The island's Home tab](docs/img/island-home.png)
 
 | | | |
 |---|---|---|
@@ -21,7 +21,7 @@ Pair it with [hypr-island](https://github.com/castrogusttavo/hypr-island) for th
 - **Ports:** what is listening; open, copy, or kill with a second click to confirm.
 - **Hotspot:** the Wi-Fi card as an access point.
 - **Wi-Fi, Bluetooth, battery, calendar**, night light, and a text colour picked from your wallpaper.
-- **The island's panel:** player, three notes kept in memory (Ctrl+B, I, U, Shift+S) and a camera mirror.
+- **The island:** [hypr-island](https://github.com/castrogusttavo/hypr-island) 2 draws the middle and its own panel.
 
 ## Install
 
@@ -30,7 +30,7 @@ Arch packages:
 ```sh
 sudo pacman -S waybar python-gobject python-cairo gtk3 gtk-layer-shell playerctl swaync \
     iwd bluez-utils wireplumber brightnessctl power-profiles-daemon upower wl-clipboard
-# optional: docker ffmpeg (mirror) hyprsunset (night light) hyprpaper ghostty (Docker logs and shell)
+# optional: docker hyprsunset (night light) hyprpaper ghostty (Docker logs and shell)
 ```
 
 ```sh
@@ -67,7 +67,6 @@ Do not commit or share a font built from Pro icons.
 
 - `scripts/screenshots.py` redraws the menu pictures in `docs/img` with invented data (needs `sway` and `grim`).
 - Some code comments are still in Portuguese.
-- The camera is only on while you click the mirror.
 
 ## License
 

@@ -7,15 +7,11 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "waybar"))
 
 import containers  # noqa: E402
 import hotspot  # noqa: E402
-import markdown  # noqa: E402
 import metrics  # noqa: E402
 import ports  # noqa: E402
 
 
 class Logic(unittest.TestCase):
-    def test_typed_markers_become_styles(self):
-        self.assertEqual(markdown.parse("a **b** c"), ("a b c", [("bold", 2, 3)]))
-
     def test_projects_with_something_up_come_first(self):
         lines = "1\ta\texited\tExited\tz\tweb\n2\tb\trunning\tUp\ty\tdb"
         self.assertEqual([name for name, _ in containers.parse(lines)], ["y", "z"])
