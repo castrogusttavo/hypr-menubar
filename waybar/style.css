@@ -1,0 +1,259 @@
+@import "theme.css";
+@import "wall.css";
+
+* {
+  font-family: "GeistMono Nerd Font", monospace;
+  border: none;
+  min-height: 0;
+}
+
+window#waybar {
+  /* border: 1px solid alpha(@blue, 0.85); */
+  background-color: transparent;
+  /* border-radius: 0 0 0.2rem 0.2rem; */
+  border-radius: 0;
+  color: @fg;
+  padding: 2px 12px;
+  transition: 0.3s all;
+}
+
+.modules-left,
+.modules-center,
+.modules-right {
+  /* border: 2px solid alpha(@blue, 0.85); */
+  /* background-color: alpha(@base, 0.75); */
+  /* border-radius: 8px;
+  padding: 2px 12px; */
+  padding: 0 1rem;
+  color: @fg;
+  border: none;
+}
+
+.modules-center {
+  padding: 2px;
+}
+
+#custom-icon {
+  font-size: 12px;
+  padding-right: 5px;
+}
+
+#window {
+  font-weight: bold;
+  color: @fg;
+  transition: all 0.3s ease;
+}
+
+#workspaces {
+  font-weight: bold;
+  font-size: 12px;
+  border: none;
+}
+
+#workspaces button {
+  color: @fg;
+  border-radius: 0;
+  transition: 0.2s ease-out;
+  border-bottom: 1px solid transparent;
+}
+
+#workspaces button:first-child {
+  /* border-bottom-left-radius: 4px; */
+}
+
+#workspaces button:last-child {
+  /* border-bottom-right-radius: 4px; */
+}
+
+#workspaces button.urgent {
+  border-bottom: 1px solid @blue;
+}
+
+#workspaces button.active {
+  color: @fg;
+}
+
+#tray {
+  color: @fg;
+}
+
+#clock {
+  transition: all 0.3s ease;
+  font-weight: bold;
+}
+
+#clock:hover {
+  color: alpha(@fg, 0.7);
+}
+
+#battery,
+#network,
+#custom-control-center {
+  font-family: "GeistMono Nerd Font Propo";
+  font-size: 14px;
+  padding: 0 4px;
+}
+
+#battery.warning:not(.charging) {
+  color: @peach;
+}
+
+#battery.critical:not(.charging) {
+  color: @red;
+}
+
+#network.disconnected {
+  color: alpha(@fg, 0.55);
+}
+
+#custom-clock {
+  font-family: "Geist";
+  font-weight: 600;
+  padding-left: 4px;
+}
+
+/* ---- Layout estilo Omarchy ---- */
+#custom-notification,
+#custom-java,
+#custom-obsidian {
+  font-family: "GeistMono Nerd Font Propo";
+  font-size: 14px;
+  padding: 0 4px;
+}
+
+#custom-notification.dnd-none,
+#custom-notification.dnd-notification,
+#custom-notification.dnd-inhibited-none,
+#custom-notification.dnd-inhibited-notification {
+  color: alpha(@fg, 0.55);
+}
+
+#custom-notification:hover,
+#custom-java:hover,
+#custom-obsidian:hover {
+  color: alpha(@fg, 0.7);
+}
+
+#clock,
+#custom-clock {
+  font-family: "Geist";
+  font-weight: 600;
+  /* same inset as the workspace number on the other edge */
+  padding: 0 10px;
+}
+
+#bluetooth,
+
+#custom-media {
+  font-family: "Geist";
+  font-size: 12px;
+  padding: 0 8px;
+}
+
+#custom-media.paused {
+  color: alpha(@fg, 0.55);
+}
+
+#bluetooth.off,
+#bluetooth.disabled {
+  color: alpha(@fg, 0.55);
+}
+
+#workspaces button {
+  padding: 0 6px;
+}
+
+
+
+#custom-pomodoro.short,
+#custom-chevron,
+#custom-chevron-close,
+#custom-control-center {
+  font-family: "Busca Icons";
+  font-size: 14px;
+  padding: 0 4px;
+}
+
+#custom-app,
+#custom-files {
+  font-family: "Geist";
+  font-size: 13px;
+  padding: 0 6px;
+}
+
+#custom-app {
+  font-weight: 700;
+}
+
+#custom-files {
+  font-weight: 500;
+}
+
+
+#battery {
+  font-family: "Geist", "Busca Icons";
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* one size for every icon, in proportion to the 13px text beside them */
+#bluetooth,
+#network,
+#custom-docker,
+#custom-ports,
+#custom-hotspot,
+#custom-cpu,
+#custom-chevron,
+#custom-chevron-close,
+#custom-control-center,
+
+/* every text in the bar has the size of the date */
+#workspaces button,
+#custom-app,
+#custom-files,
+#custom-clock,
+#battery {
+  font-size: 13px;
+}
+
+/* tight, even spacing on both sides, as in the macOS menu bar */
+#workspaces button,
+#custom-app,
+#custom-files,
+#bluetooth,
+#network,
+#custom-docker,
+#custom-ports,
+#custom-hotspot,
+#custom-cpu,
+#custom-chevron,
+#custom-chevron-close,
+#custom-control-center,
+#battery,
+#custom-clock {
+  margin: 0;
+  padding: 0 5px;
+}
+
+#custom-night {
+  font-family: "Busca Icons";
+  font-size: 13px;
+  margin: 0;
+  padding: 0 5px;
+}
+
+#custom-night.on {
+  color: @peach;
+}
+
+#custom-cpu.warning {
+  color: @peach;
+}
+
+#custom-cpu.critical {
+  color: @red;
+}
+
+#custom-hotspot.on {
+  color: @peach;
+}

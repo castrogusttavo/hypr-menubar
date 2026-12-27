@@ -1,0 +1,174 @@
+// The middle is left empty for hypr-island. The right side is written by bar.py:
+// a middle click on an item keeps it visible.
+{
+  "layer": "top",
+  "exclusive": true,
+  "position": "top",
+  "height": 30,
+  "passthrough": false,
+  "reload_style_on_change": true,
+  "spacing": 2,
+  "margin-top": 0,
+  "margin-left": 0,
+  "margin-right": 0,
+  "margin-bottom": 1,
+  "modules-left": [
+    "hyprland/workspaces",
+    "custom/app",
+    "custom/files"
+  ],
+  "modules-center": [],
+  "include": [
+    "~/.local/state/waybar/right.json",
+    "~/.config/waybar/right-default.json"
+  ],
+  "custom/chevron": {
+    "format": "􀀳",
+    "tooltip": false,
+    "on-click-middle": "python3 ~/.config/waybar/bar.py pin tray"
+  },
+  "custom/chevron-close": {
+    "format": "􀀴",
+    "tooltip": false,
+    "on-click-middle": "python3 ~/.config/waybar/bar.py pin tray"
+  },
+  "custom/docker": {
+    "format": "􀀾",
+    "tooltip": false,
+    "on-click": "python3 ~/.config/waybar/popup.py docker",
+    "on-click-middle": "python3 ~/.config/waybar/bar.py pin custom/docker"
+  },
+  "custom/ports": {
+    "format": "􀁆",
+    "tooltip": false,
+    "on-click": "python3 ~/.config/waybar/popup.py ports",
+    "on-click-middle": "python3 ~/.config/waybar/bar.py pin custom/ports"
+  },
+  "custom/night": {
+    "exec": "pgrep -x hyprsunset >/dev/null && echo '{\"text\":\"􀀺\",\"class\":\"on\"}' || echo '{\"text\":\"􀀺\"}'",
+    "return-type": "json",
+    "interval": 10,
+    "signal": 10,
+    "tooltip": false,
+    "on-click": "pkill -x hyprsunset || setsid --fork hyprsunset --temperature 4000; sleep 0.3; pkill -RTMIN+10 -x waybar",
+    "on-click-middle": "python3 ~/.config/waybar/bar.py pin custom/night"
+  },
+  "custom/cpu": {
+    "on-click-middle": "python3 ~/.config/waybar/bar.py pin custom/cpu",
+    "exec": "python3 ~/.config/waybar/sysinfo.py",
+    "return-type": "json",
+    "interval": 3,
+    "tooltip": true,
+    "on-click": "python3 ~/.config/waybar/popup.py system"
+  },
+  "custom/hotspot": {
+    "exec": "iw dev 2>/dev/null | grep -q 'type AP' && echo '{\"text\":\"􀁉\",\"class\":\"on\"}' || echo '{\"text\":\"􀁉\"}'",
+    "return-type": "json",
+    "interval": 10,
+    "signal": 9,
+    "tooltip": false,
+    "on-click": "python3 ~/.config/waybar/popup.py hotspot",
+    "on-click-middle": "python3 ~/.config/waybar/bar.py pin custom/hotspot"
+  },
+  "custom/control-center": {
+    "format": "􀀹",
+    "tooltip": false,
+    "on-click": "python3 ~/.config/waybar/popup.py control"
+  },
+  "hyprland/workspaces": {
+    "disable-scroll": true,
+    "active-only": true,
+    "format": "{icon}",
+    "format-icons": {
+      "1": "i",
+      "2": "ii",
+      "3": "iii",
+      "4": "iv",
+      "5": "v",
+      "6": "i",
+      "7": "ii",
+      "8": "iii",
+      "9": "iv",
+      "10": "v"
+    }
+  },
+  "custom/app": {
+    "exec": "python3 ~/.config/waybar/app.py",
+    "return-type": "json",
+    "tooltip": false
+  },
+  "custom/files": {
+    "format": "File",
+    "tooltip": false,
+    "on-click": "xdg-open \"$HOME\""
+  },
+  "tray": {
+    "icon-size": 15,
+    "ignore-list": [
+      "sonora",
+      "Sonora",
+      "quiet",
+      "Quiet"
+    ],
+    "spacing": 5,
+    "show-passive-items": true
+  },
+  "battery": {
+    "interval": 30,
+    "states": {
+      "warning": 25,
+      "critical": 10
+    },
+    "format": "{capacity}% <span size='115%'>{icon}</span>",
+    "format-critical": "{capacity}% <span size='115%'>􀀶</span>",
+    "format-charging": "{capacity}% <span size='115%'>􀀕</span>",
+    "format-plugged": "{capacity}% <span size='115%'>􀀖</span>",
+    "format-icons": [
+      "􀀐",
+      "􀀑",
+      "􀀒",
+      "􀀓",
+      "􀀔"
+    ],
+    "tooltip-format": "{capacity}% · {timeTo}",
+    "on-click": "python3 ~/.config/waybar/popup.py battery"
+  },
+  "network": {
+    "on-click-middle": "python3 ~/.config/waybar/bar.py pin network",
+    "interval": 5,
+    "format-wifi": "{icon}",
+    "format-ethernet": "􀀉",
+    "format-disabled": "􀀽",
+    "tooltip-format-disabled": "Wi-Fi off",
+    "format-disconnected": "􀀈",
+    "format-icons": [
+      "􀀄",
+      "􀀅",
+      "􀀆",
+      "􀀇"
+    ],
+    "tooltip-format-wifi": "{essid} · {signalStrength}%",
+    "tooltip-format-ethernet": "{ifname} · {ipaddr}",
+    "tooltip-format-disconnected": "Desconectado",
+    "on-click": "python3 ~/.config/waybar/popup.py wifi",
+    "on-click-right": "ghostty -e iwctl"
+  },
+  "custom/clock": {
+    "exec": "LC_TIME=C date +'%a %-d %b  %H:%M'",
+    "interval": 5,
+    "tooltip": false,
+    "on-click": "python3 ~/.config/waybar/popup.py calendar",
+    "on-click-right": "swaync-client -t -sw"
+  },
+  "bluetooth": {
+    "on-click-middle": "python3 ~/.config/waybar/bar.py pin bluetooth",
+    "format": "􀀀",
+    "format-off": "􀀁",
+    "format-disabled": "􀀸",
+    "format-connected": "􀀂",
+    "tooltip-format": "{status}",
+    "tooltip-format-connected": "{device_alias}",
+    "on-click": "python3 ~/.config/waybar/popup.py bluetooth",
+    "on-click-right": "sh -c 'bluetoothctl show | grep -q \"Powered: yes\" && bluetoothctl power off || bluetoothctl power on'"
+  }
+}

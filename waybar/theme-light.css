@@ -1,0 +1,30 @@
+@define-color rosewater #dc8a78;
+@define-color flamingo #dd7878;
+@define-color pink #ea76cb;
+@define-color mauve #8839ef;
+@define-color red #d20f39;
+@define-color maroon #e64553;
+@define-color peach #c4510a;
+@define-color yellow #8a5a00;
+@define-color green #2f7d1f;
+@define-color teal #106e74;
+@define-color sky #05637d;
+@define-color sapphire #1a4d63;
+@define-color blue #1e50c8;
+@define-color lavender #5a6be0;
+@define-color text #1f2233;
+@define-color subtext1 #3b3e52;
+@define-color subtext0 #4c4f69;
+@define-color overlay2 #5c5f77;
+@define-color overlay1 #7c7f93;
+@define-color overlay0 #9ca0b0;
+@define-color surface2 #acb0be;
+@define-color surface1 #bcc0cc;
+@define-color surface0 #ccd0da;
+@define-color base #eff1f5;
+@define-color mantle #e6e9ef;
+@define-color crust #dce0e8;
+
+/* same glass as the launcher (busca, themes/light.css) */
+@define-color glass rgba(246, 246, 248, 0.62);
+@define-color fg rgba(0, 0, 0, 0.88);

@@ -1,0 +1,29 @@
+{
+  "modules-right": [
+    "group/hidden",
+    "custom/control-center",
+    "battery",
+    "custom/clock"
+  ],
+  "group/hidden": {
+    "orientation": "inherit",
+    "drawer": {
+      "click-to-reveal": true,
+      "hide-leader-when-expanded": true,
+      "transition-left-to-right": false,
+      "transition-duration": 200
+    },
+    "modules": [
+      "custom/chevron",
+      "tray",
+      "custom/docker",
+      "custom/ports",
+      "custom/hotspot",
+      "bluetooth",
+      "network",
+      "custom/cpu",
+      "custom/night",
+      "custom/chevron-close"
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hypr-menubar &amp; hypr-island — a macOS-like top bar for Hyprland</title>
+<meta name="description" content="A top bar with real menus and an animated island for Hyprland: music, notifications, notes, Docker, ports and hotspot.">
+<meta property="og:title" content="hypr-menubar &amp; hypr-island">
+<meta property="og:description" content="A top bar with real menus and an animated island for Hyprland.">
+<meta property="og:image" content="https://castrogusttavo.github.io/hypr-menubar/img/island-panel.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 6h26v6a8 8 0 0 1-8 8H11a8 8 0 0 1-8-8z' fill='%238b7cff'/%3E%3C/svg%3E">
+<style>
+:root { color-scheme: light dark; --bg: #0e0f13; --text: #f2f2f4; --muted: #a6a7b0; --card: rgba(255,255,255,.05); --line: rgba(255,255,255,.12); --button: #f2f2f4; --on-button: #161618; }
+@media (prefers-color-scheme: light) { :root { --bg: #f6f6f8; --text: #17181c; --muted: #5b5d66; --card: rgba(255,255,255,.72); --line: rgba(0,0,0,.10); --button: #1c1c1e; --on-button: #fff; } }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 16px/1.6 Geist, Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+main, footer { width: min(1040px, 100% - 40px); margin: 0 auto; }
+section { padding: 56px 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
+h2 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); letter-spacing: -.02em; line-height: 1.2; }
+h3 { font-size: 1.05rem; }
+p { color: var(--muted); text-wrap: pretty; }
+a { color: inherit; }
+img { display: block; max-width: 100%; height: auto; border-radius: 18px; }
+.hero { text-align: center; padding-top: 88px; }
+.hero p { max-width: 600px; margin: 18px auto 0; font-size: 1.15rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 30px 0 48px; }
+.button { padding: 12px 22px; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; font-weight: 500; }
+.button.primary { background: var(--button); color: var(--on-button); border-color: transparent; }
+.button:hover { opacity: .85; }
+.hero img { margin: 0 auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 28px; }
+.card { padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.card p { margin-top: 6px; font-size: .95rem; }
+.card img { margin-top: 16px; }
+.menus { columns: 3 280px; column-gap: 14px; margin-top: 28px; }
+.menus img { margin: 0 auto 14px; break-inside: avoid; }
+pre { margin-top: 12px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); overflow-x: auto; font: .88rem/1.7 "JetBrains Mono", ui-monospace, monospace; }
+h2 + p { margin-top: 12px; max-width: 640px; }
+.install h3 { margin-top: 28px; }
+footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <h1>Your top bar,<br>with something to say.</h1>
+    <p>A macOS-like menu bar for Hyprland, and an island in the middle of it that grows into your music, your notes and a mirror.</p>
+    <div class="actions">
+      <a class="button primary" href="https://github.com/castrogusttavo/hypr-menubar">★ Star on GitHub</a>
+      <a class="button" href="#install">Install</a>
+    </div>
+    <img src="img/island-panel.png" width="720" height="220" alt="The island grown into a panel with the player, three notes and a camera mirror">
+  </section>
+
+  <section id="island">
+    <h2>The island</h2>
+    <p>A small Rust app. It only redraws while something is moving.</p>
+    <div class="grid">
+      <div class="card"><h3>Music</h3><p>Cover and lines rippling in its colour. Two fingers sideways change track, right click pauses.</p><img src="img/island-playing.png" width="400" height="96" alt="The island while music plays"></div>
+      <div class="card"><h3>Notifications</h3><p>It expands for them and goes back on its own.</p><img src="img/island-notification.png" width="440" height="96" alt="The island showing a notification"></div>
+      <div class="card"><h3>Unlock</h3><p>A padlock swings open when you are back.</p><img src="img/island-unlock.png" width="400" height="96" alt="The island with an open padlock"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Menus that look like one family</h2>
+    <p>Control center, system, Docker, ports, hotspot, Wi-Fi, Bluetooth, battery and calendar. Extras stay behind a chevron until you pin them.</p>
+    <img src="img/bar.png" width="1920" height="40" alt="The bar" style="margin-top:28px;border-radius:10px">
+    <div class="menus">
+      <img src="img/menu-control.png" width="328" height="504" alt="Control center">
+      <img src="img/menu-docker.png" width="328" height="496" alt="Docker menu">
+      <img src="img/menu-system.png" width="328" height="456" alt="System menu">
+      <img src="img/menu-bluetooth.png" width="328" height="429" alt="Bluetooth menu">
+      <img src="img/menu-ports.png" width="328" height="326" alt="Ports menu">
+      <img src="img/menu-calendar.png" width="328" height="454" alt="Calendar">
+      <img src="img/menu-wifi.png" width="328" height="400" alt="Wi-Fi menu">
+      <img src="img/menu-battery.png" width="328" height="376" alt="Battery menu">
+      <img src="img/menu-hotspot.png" width="328" height="369" alt="Hotspot menu">
+    </div>
+  </section>
+
+  <section id="install" class="install">
+    <h2>Install</h2>
+    <p>Made for Hyprland on Arch. The full list of packages is in each README.</p>
+    <h3>Menu bar</h3>
+<pre><code>git clone https://github.com/castrogusttavo/hypr-menubar
+./hypr-menubar/install.sh</code></pre>
+    <h3>Island</h3>
+<pre><code>cargo install --locked --git https://github.com/castrogusttavo/hypr-island</code></pre>
+  </section>
+</main>
+<footer>MIT · <a href="https://github.com/castrogusttavo/hypr-menubar">hypr-menubar</a> · <a href="https://github.com/castrogusttavo/hypr-island">hypr-island</a> · Icons by <a href="https://hugeicons.com">Hugeicons</a> (free set)</footer>
+</body>
+</html>
