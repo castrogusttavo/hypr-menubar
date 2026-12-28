@@ -5,6 +5,7 @@ new icons at the end. Shapes with an opacity keep it through COLRv1 layers.
 """
 
 import json
+import os
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -101,7 +102,10 @@ def main(source, target):
     font.font["CPAL"] = buildCPAL([[(0, 0, 0, 1)]])
 
     target.parent.mkdir(parents=True, exist_ok=True)
-    font.save(target)
+    # a running bar maps the font: writing over it crashes the bar, renaming does not
+    fresh = f"{target}.new"
+    font.save(fresh)
+    os.replace(fresh, target)
     subprocess.run(["fc-cache", "-f", str(target.parent)], check=True)
     print(f"{len(names)} icons in {target}")
 
